@@ -18,7 +18,7 @@ from databricks import sdk
 from psycopg import sql
 from psycopg_pool import ConnectionPool
 
-MAX_TASK_LENGTH = 500
+MAX_EXP_LENGTH = 500
 MARKDOWN_SPECIAL_CHARS = re.compile(r"([\\`*_{}\[\]()<>#+\-.!|~:$])")
 
 
@@ -86,10 +86,11 @@ def init_database():
         with conn.cursor() as cur:
             cur.execute(schema_sql("CREATE SCHEMA IF NOT EXISTS {schema}"))
             cur.execute(schema_sql("""
-                CREATE TABLE IF NOT EXISTS {schema}.todos (
+                CREATE TABLE IF NOT EXISTS {schema}.expenses (
                     id SERIAL PRIMARY KEY,
-                    task TEXT NOT NULL,
-                    completed BOOLEAN DEFAULT FALSE,
+                    exp_date DATE NOT NULL,
+                    expense_detail TEXT NOT NULL,
+                    amount NUMERIC(10, 2) NOT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """))
@@ -97,61 +98,58 @@ def init_database():
             return True
 
 
-def add_todo(task):
+def add_expense(expense_detail, exp_date, amount):
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(schema_sql("INSERT INTO {schema}.todos (task) VALUES (%s)"), (task.strip(),))
+            cur.execute(schema_sql("INSERT INTO {schema}.expenses (expense_detail, exp_date, amount) VALUES (%s, %s, %s)"), (expense_detail.strip(), exp_date, amount))
             conn.commit()
 
 
-def get_todos():
+def get_expenses():
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(schema_sql("SELECT id, task, completed, created_at FROM {schema}.todos ORDER BY created_at DESC"))
+            cur.execute(schema_sql("SELECT id as exp_id, exp_date, expense_detail, amount, created_at FROM {schema}.expenses ORDER BY created_at DESC"))
             return cur.fetchall()
 
 
-def toggle_todo(todo_id):
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(schema_sql("UPDATE {schema}.todos SET completed = NOT completed WHERE id = %s"), (todo_id,))
-            conn.commit()
+#def toggle_todo(todo_id):
+#    with get_connection() as conn:
+#        with conn.cursor() as cur:
+#            cur.execute(schema_sql("UPDATE {schema}.todos SET completed = NOT completed WHERE id = %s"), (todo_id,))
+#            conn.commit()
 
 
-def delete_todo(todo_id):
+def delete_expense(exp_id):
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(schema_sql("DELETE FROM {schema}.todos WHERE id = %s"), (todo_id,))
+            cur.execute(schema_sql("DELETE FROM {schema}.expenses WHERE id = %s"), (exp_id,))
             conn.commit()
 
 @st.fragment
-def display_todos():
+def display_expenses():
     st.subheader("Your Expenses")
 
-    todos = get_todos()
+    expenses = get_expenses()
 
-    if not todos:
+    if not expenses:
         st.info("No expenses yet! Add one above to get started.")
     else:
-        for todo_id, task, completed, created_at in todos:
-            col1, col2, col3 = st.columns([0.1, 0.7, 0.2])
+        for exp_id, exp_date, expense_detail, amount, created_at in expenses:
+            col1, col2, col3, col4 = st.columns([0.1, 0.7, 0.1, 0.1])
 
             with col1:
-                if st.checkbox("", value=completed, key=f"check_{todo_id}"):
-                    if not completed:
-                        toggle_todo(todo_id)
-                        st.rerun(scope="fragment")
-                elif completed:
-                    toggle_todo(todo_id)
-                    st.rerun(scope="fragment")
+                st.markdown(f"**{exp_date.strftime('%Y-%m-%d')}**")
 
             with col2:
-                st.markdown(f"~~{escape_markdown(task)}~~" if completed else escape_markdown(task))
+                st.markdown(escape_markdown(expense_detail))
                 st.caption(f"Created: {created_at.strftime('%Y-%m-%d %H:%M')}")
 
             with col3:
-                if st.button("Delete", key=f"delete_{todo_id}"):
-                    delete_todo(todo_id)
+                st.markdown(f"**INR{amount:.2f}**")
+
+            with col4:
+                if st.button("Delete", key=f"delete_{exp_id}"):
+                    delete_expense(exp_id)
                     st.rerun(scope="fragment")
 
 
@@ -169,21 +167,23 @@ def main():
     if not init_database():
         st.stop()
 
-    # Add new todo section
+    # Add new Expense section
     st.subheader("Add New Expense")
-    with st.form("add_todo_form", clear_on_submit=True):
-        new_task = st.text_input("Enter a new expense:", placeholder="What did you spend money on?", max_chars=MAX_TASK_LENGTH)
+    with st.form("add_expense_form", clear_on_submit=True):
+        new_exp_date = st.date_input("Expense Date")
+        new_expense_detail = st.text_input("Enter a new expense:", placeholder="What did you spend money on?", max_chars=MAX_EXP_LENGTH)
+        new_amount = st.number_input("Amount", min_value=0.01, format="%.2f")
         submitted = st.form_submit_button("Add Expense", type="primary")
 
-        if submitted and new_task.strip():
-            if len(new_task.strip()) > MAX_TASK_LENGTH:
-                st.error(f"Expenses can be at most {MAX_TASK_LENGTH} characters.")
-            elif add_todo(new_task.strip()):
+        if submitted and new_expense_detail.strip():
+            if len(new_expense_detail.strip()) > MAX_EXP_LENGTH:
+                st.error(f"Expenses can be at most {MAX_EXP_LENGTH} characters.")
+            elif add_expense(new_expense_detail.strip(), new_exp_date, new_amount):
                 st.success("Expense added successfully!")
 
     st.markdown("---")
 
-    display_todos()
+    display_expenses()
 
 if __name__ == "__main__":
     main()
