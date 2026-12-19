@@ -126,12 +126,12 @@ def delete_todo(todo_id):
 
 @st.fragment
 def display_todos():
-    st.subheader("Your Todos")
+    st.subheader("Your Expenses")
 
     todos = get_todos()
 
     if not todos:
-        st.info("No todos yet! Add one above to get started.")
+        st.info("No expenses yet! Add one above to get started.")
     else:
         for todo_id, task, completed, created_at in todos:
             col1, col2, col3 = st.columns([0.1, 0.7, 0.2])
@@ -158,11 +158,11 @@ def display_todos():
 # Streamlit UI
 def main():
     st.set_page_config(
-        page_title="Todo List App",
+        page_title="Expense Tracking App",
         layout="wide"
     )
 
-    st.title("Todo List App")
+    st.title("Expense Tracking App")
     st.markdown("---")
 
     # Initialize database
@@ -170,16 +170,16 @@ def main():
         st.stop()
 
     # Add new todo section
-    st.subheader("Add New Todo")
+    st.subheader("Add New Expense")
     with st.form("add_todo_form", clear_on_submit=True):
-        new_task = st.text_input("Enter a new task:", placeholder="What do you need to do?", max_chars=MAX_TASK_LENGTH)
-        submitted = st.form_submit_button("Add Todo", type="primary")
+        new_task = st.text_input("Enter a new expense:", placeholder="What did you spend money on?", max_chars=MAX_TASK_LENGTH)
+        submitted = st.form_submit_button("Add Expense", type="primary")
 
         if submitted and new_task.strip():
             if len(new_task.strip()) > MAX_TASK_LENGTH:
-                st.error(f"Tasks can be at most {MAX_TASK_LENGTH} characters.")
+                st.error(f"Expenses can be at most {MAX_TASK_LENGTH} characters.")
             elif add_todo(new_task.strip()):
-                st.success("Todo added successfully!")
+                st.success("Expense added successfully!")
 
     st.markdown("---")
 
