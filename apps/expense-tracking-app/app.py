@@ -114,7 +114,7 @@ def get_expenses():
 def get_total_expenses():
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(schema_sql("SELECT SUM(amount) as total_amount FROM {schema}.expenses"))
+            cur.execute(schema_sql("SELECT 'Total Amount' as Title, SUM(amount) as total_amount FROM {schema}.expenses"))
             return cur.fetchall()
 
 #def toggle_todo(todo_id):
@@ -157,20 +157,20 @@ def display_expenses():
                 if st.button("Delete", key=f"delete_{exp_id}"):
                     delete_expense(exp_id)
                     st.rerun(scope="fragment")
-        for total_amount in total_expenses:
-                    col1, col2, col3, col4 = st.columns([0.2, 0.5, 0.2, 0.1])
+        for title, total_amount in total_expenses:
+            col1, col2, col3, col4 = st.columns([0.2, 0.5, 0.2, 0.1])
+                
+            with col1:
+                st.markdown(f"")
         
-                    with col1:
-                        st.markdown(f"")
+            with col2:
+                st.markdown(f"**{title}**")
         
-                    with col2:
-                        st.markdown(f"**Total Expenses:**")
+            with col3:
+                st.markdown(f"**INR {total_amount:.2f}**")
         
-                    with col3:
-                        st.markdown(f"**INR {total_amount:.2f}**")
-        
-                    with col4:
-                        st.markdown(f"")
+            with col4:
+                st.markdown(f"")
 
 
 # Streamlit UI
