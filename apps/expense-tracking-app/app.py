@@ -111,6 +111,11 @@ def get_expenses():
             cur.execute(schema_sql("SELECT id as exp_id, exp_date, expense_detail, amount, created_at FROM {schema}.expenses ORDER BY created_at DESC"))
             return cur.fetchall()
 
+def get_total_expenses():
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(schema_sql("SELECT SUM(amount) as total_amount FROM {schema}.expenses"))
+            return cur.fetchone()[0] or 0
 
 #def toggle_todo(todo_id):
 #    with get_connection() as conn:
@@ -130,12 +135,13 @@ def display_expenses():
     st.subheader("Your Expenses")
 
     expenses = get_expenses()
+    total_expenses = get_total_expenses()
 
     if not expenses:
         st.info("No expenses yet! Add one above to get started.")
     else:
         for exp_id, exp_date, expense_detail, amount, created_at in expenses:
-            col1, col2, col3, col4 = st.columns([0.2, 0.4, 0.2, 0.2])
+            col1, col2, col3, col4 = st.columns([0.2, 0.5, 0.2, 0.1])
 
             with col1:
                 st.markdown(f"**{exp_date.strftime('%Y-%m-%d')}**")
@@ -145,12 +151,26 @@ def display_expenses():
                 st.caption(f"Created: {created_at.strftime('%Y-%m-%d %H:%M')}")
 
             with col3:
-                st.markdown(f"**INR{amount:.2f}**")
+                st.markdown(f"**INR {amount:.2f}**")
 
             with col4:
                 if st.button("Delete", key=f"delete_{exp_id}"):
                     delete_expense(exp_id)
                     st.rerun(scope="fragment")
+        for total_amount in total_expenses:
+                    col1, col2, col3, col4 = st.columns([0.2, 0.5, 0.2, 0.1])
+        
+                    with col1:
+                        st.markdown(f"")
+        
+                    with col2:
+                        st.markdown(f"**Total Expenses:**")
+        
+                    with col3:
+                        st.markdown(f"**INR {total_amount:.2f}**")
+        
+                    with col4:
+                        st.markdown(f"")
 
 
 # Streamlit UI
@@ -170,7 +190,7 @@ def main():
     # Add new Expense section
     st.subheader("Add New Expense")
     with st.form("add_expense_form", clear_on_submit=True):
-        col1, col2, col3, col4 = st.columns([0.2, 0.5, 0.1, 0.2])
+        col1, col2, col3, col4 = st.columns([0.2, 0.5, 0.1, 0.2], vertical_alignment="bottom")
 
         with col1:
             new_exp_date = st.date_input("Expense Date")
