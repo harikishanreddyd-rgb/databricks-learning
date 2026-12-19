@@ -115,7 +115,7 @@ def get_total_expenses():
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(schema_sql("SELECT SUM(amount) as total_amount FROM {schema}.expenses"))
-            return cur.fetchone()[0] or 0
+            return cur.fetchall()
 
 #def toggle_todo(todo_id):
 #    with get_connection() as conn:
