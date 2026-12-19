@@ -135,7 +135,7 @@ def display_expenses():
         st.info("No expenses yet! Add one above to get started.")
     else:
         for exp_id, exp_date, expense_detail, amount, created_at in expenses:
-            col1, col2, col3, col4 = st.columns([0.1, 0.7, 0.1, 0.1])
+            col1, col2, col3, col4 = st.columns([0.2, 0.4, 0.2, 0.2])
 
             with col1:
                 st.markdown(f"**{exp_date.strftime('%Y-%m-%d')}**")
@@ -170,10 +170,16 @@ def main():
     # Add new Expense section
     st.subheader("Add New Expense")
     with st.form("add_expense_form", clear_on_submit=True):
-        new_exp_date = st.date_input("Expense Date")
-        new_expense_detail = st.text_input("Enter a new expense:", placeholder="What did you spend money on?", max_chars=MAX_EXP_LENGTH)
-        new_amount = st.number_input("Amount", min_value=0.01, format="%.2f")
-        submitted = st.form_submit_button("Add Expense", type="primary")
+        col1, col2, col3, col4 = st.columns([0.2, 0.5, 0.1, 0.2])
+
+        with col1:
+            new_exp_date = st.date_input("Expense Date")
+        with col2:
+            new_expense_detail = st.text_input("Enter a new expense:", placeholder="What did you spend money on?", max_chars=MAX_EXP_LENGTH)
+        with col3:
+            new_amount = st.number_input("Amount", min_value=0.01, format="%.2f")
+        with col4:
+            submitted = st.form_submit_button("Add Expense", type="primary", use_container_width=True)
 
         if submitted and new_expense_detail.strip():
             if len(new_expense_detail.strip()) > MAX_EXP_LENGTH:
